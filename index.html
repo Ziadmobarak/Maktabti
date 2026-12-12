@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مكتبتنا — المكتبة الإلكترونية</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <style>
+    :root {
+      --bg-cream: #f4ede4;
+      --bg-paper-deep: #ece1d3;
+      --wood-header: #5a3b22;
+      --wood-header-dark: #432a16;
+      --heading-ink: #3b2a1a;
+      --muted-ink: #6c533c;
+      --category-rule: #8b5a2b;
+      --shelf-top: #a0703f;
+      --shelf-bottom: #7a5230;
+      --shelf-shadow: #5a3b22;
+      --card-surface: #fbf6ef;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(rgba(90, 59, 34, 0.045) 1px, transparent 0),
+        linear-gradient(180deg, #f7f1e9 0%, var(--bg-cream) 55%, var(--bg-paper-deep) 100%);
+      background-size: 22px 22px, 100% 100%;
+      color: var(--heading-ink);
+      font-family: Tahoma, Arial, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* الهيدر الخشبي */
+    .site-header {
+      background-color: var(--wood-header);
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 2px,
+          transparent 2px,
+          transparent 14px
+        ),
+        linear-gradient(180deg, #684528 0%, var(--wood-header) 62%, var(--wood-header-dark) 100%);
+      color: #fdf8f2;
+      padding: 20px 18px 22px;
+      box-shadow: 0 5px 16px rgba(59, 42, 26, 0.34);
+      border-bottom: 4px solid #3c2513;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: 0;
+      color: #fff8ee;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-count {
+      font-size: 0.82rem;
+      color: rgba(255, 244, 230, 0.85);
+      background: rgba(34, 20, 10, 0.36);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 232, 204, 0.22);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-header {
+      appearance: none;
+      border: 1px solid rgba(255, 234, 208, 0.34);
+      background: rgba(255, 245, 232, 0.14);
+      color: #fff8ef;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.18s ease, transform 0.15s ease;
+    }
+
+    .btn-header:hover {
+      background: rgba(255, 245, 232, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .btn-header:active {
+      transform: translateY(0);
+    }
+
+    .btn-header:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .search-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .search-input {
+      width: 100%;
+      border: 2px solid rgba(226, 198, 165, 0.55);
+      border-radius: 999px;
+      background-color: #fbf6ef;
+      color: var(--heading-ink);
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 0.95rem;
+      padding: 11px 42px 11px 42px;
+      outline: none;
+      box-shadow: inset 0 2px 5px rgba(59, 42, 26, 0.12);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    .search-input::placeholder {
+      color: #8a7158;
+    }
+
+    .search-input:focus {
+      background-color: #ffffff;
+      border-color: #d8a76e;
+      box-shadow: 0 0 0 3px rgba(216, 167, 110, 0.35), inset 0 1px 3px rgba(59, 42, 26, 0.08);
+    }
+
+    .search-icon {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #7d5c3d;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .clear-search {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: #e2d3c1;
+      color: var(--heading-ink);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .clear-search.visible {
+      display: inline-flex;
+    }
+
+    /* الحاوية الرئيسية */
+    .main-content {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 22px 18px 52px;
+    }
+
+    /* شريط الحالة / التنبيه */
+    .status-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #fff6e8;
+      border: 1px solid #c99762;
+      border-right: 5px solid var(--category-rule);
+      color: var(--heading-ink);
+      border-radius: 10px;
+      padding: 11px 14px;
+      margin-bottom: 18px;
+      font-size: 0.85rem;
+      box-shadow: 0 2px 6px rgba(90, 59, 34, 0.08);
+    }
+
+    .status-banner.visible {
+      display: flex;
+    }
+
+    .status-banner.is-error {
+      background: #fdf0ea;
+      border-color: #c87b64;
+      border-right-color: #9e3d28;
+    }
+
+    .status-banner.is-live {
+      background: #eff7ec;
+      border-color: #8ab080;
+      border-right-color: #3f6f36;
+    }
+
+    .status-action {
+      border: 1px solid var(--category-rule);
+      background: var(--card-surface);
+      color: var(--heading-ink);
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .status-action:hover {
+      background: #efe2d1;
+    }
+
+    /* شريط تصفية الأقسام السريع */
+    .category-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .cat-pill {
+      appearance: none;
+      border: 1px solid rgba(139, 90, 43, 0.36);
+      background: rgba(255, 250, 244, 0.85);
+      color: var(--heading-ink);
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 0.82rem;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .cat-pill:hover {
+      background: #eadbc8;
+      border-color: var(--category-rule);
+    }
+
+    .cat-pill.active {
+      background: var(--wood-header);
+      border-color: var(--wood-header);
+      color: #fff8ef;
+      font-weight: 700;
+    }
+
+    /* الأقسام والأرفف الخشبية */
+    .shelves-container {
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    .shelf-section {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .category-heading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .category-heading h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--heading-ink);
+      white-space: nowrap;
+    }
+
+    .category-count {
+      font-size: 0.76rem;
+      color: var(--muted-ink);
+      background: rgba(139, 90, 43, 0.13);
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .category-line {
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(270deg, var(--category-rule) 0%, rgba(139, 90, 43, 0.22) 100%);
+      border-radius: 2px;
+    }
+
+    .bookcase-frame {
+      background: linear-gradient(180deg, rgba(139, 90, 43, 0.06) 0%, rgba(90, 59, 34, 0.12) 100%);
+      border: 1px solid rgba(139, 90, 43, 0.25);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      padding: 22px 20px 12px;
+    }
+
+    .books-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 18px 16px;
+      min-height: 173px;
+    }
+
+    /* الرف الخشبي بتدرج بني وظل */
+    .wooden-shelf {
+      height: 20px;
+      background: linear-gradient(180deg, #b58450 0%, var(--shelf-top) 22%, var(--shelf-bottom) 100%);
+      border-top: 2px solid #c99864;
+      border-bottom: 3px solid var(--shelf-shadow);
+      border-radius: 3px 3px 6px 6px;
+      box-shadow:
+        0 8px 14px -3px rgba(90, 59, 34, 0.52),
+        0 3px 5px rgba(59, 42, 26, 0.32),
+        inset 0 1px 0 rgba(255, 232, 200, 0.35);
+      position: relative;
+    }
+
+    .wooden-shelf::after {
+      content: "";
+      position: absolute;
+      inset: 4px 18px auto 18px;
+      height: 2px;
+      background: rgba(59, 42, 26, 0.2);
+      border-radius: 2px;
+    }
+
+    /* الكتاب الواحد: 110×165px */
+    .book-card {
+      position: relative;
+      width: 110px;
+      height: 165px;
+      flex: 0 0 110px;
+      border-radius: 4px 7px 7px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px 10px 14px 14px;
+      text-decoration: none;
+      color: #ffffff;
+      cursor: pointer;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 11px 0 14px -6px rgba(0, 0, 0, 0.48),
+        inset 2px 0 0 rgba(255, 255, 255, 0.16),
+        inset -2px 0 4px rgba(0, 0, 0, 0.18),
+        2px 5px 10px rgba(59, 42, 26, 0.34);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+
+    .book-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 8px;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.16);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .book-card::after {
+      content: "";
+      position: absolute;
+      inset: 7px 6px 7px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .book-card:hover,
+    .book-card:focus-visible {
+      transform: translateY(-8px);
+      outline: none;
+      box-shadow:
+        inset 11px 0 14px -6px rgba(0, 0, 0, 0.45),
+        inset 2px 0 0 rgba(255, 255, 255, 0.22),
+        4px 13px 18px rgba(59, 42, 26, 0.42);
+    }
+
+    .book-cover-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .book-cover-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(24, 15, 8, 0.32) 0%, rgba(24, 15, 8, 0.72) 100%);
+      box-shadow: inset 11px 0 14px -6px rgba(0, 0, 0, 0.56);
+      z-index: 1;
+    }
+
+    .book-text {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .book-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.32;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.52);
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .book-author {
+      font-size: 0.65rem;
+      line-height: 1.25;
+      color: rgba(255, 255, 255, 0.8);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .book-meta-year {
+      font-size: 0.6rem;
+      color: rgba(255, 255, 255, 0.66);
+      margin-top: -2px;
+    }
+
+    .book-download-btn {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      z-index: 4;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      background: rgba(30, 18, 10, 0.78);
+      color: #fff8ef;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 0.62rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.16s ease, background-color 0.16s ease;
+    }
+
+    .book-card:hover .book-download-btn,
+    .book-card:focus-within .book-download-btn {
+      opacity: 1;
+    }
+
+    .book-download-btn:hover {
+      background: rgba(20, 12, 6, 0.96);
+    }
+
+    /* حالات التحميل والفراغ */
+    .state-box {
+      text-align: center;
+      padding: 46px 20px;
+      background: rgba(255, 250, 244, 0.75);
+      border: 1px dashed rgba(139, 90, 43, 0.45);
+      border-radius: 12px;
+      color: var(--heading-ink);
+    }
+
+    .state-box h2 {
+      font-size: 1.12rem;
+      margin-bottom: 8px;
+    }
+
+    .state-box p {
+      font-size: 0.88rem;
+      color: var(--muted-ink);
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* نافذة ربط Google Sheet داخل الصفحة */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(38, 24, 13, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card-surface);
+      color: var(--heading-ink);
+      border: 2px solid var(--category-rule);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(34, 20, 9, 0.36);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-header h2 {
+      font-size: 1.08rem;
+    }
+
+    .modal-close {
+      border: none;
+      background: #e6d7c4;
+      color: var(--heading-ink);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-panel p {
+      font-size: 0.84rem;
+      color: var(--muted-ink);
+      margin-bottom: 12px;
+    }
+
+    .modal-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .modal-input {
+      width: 100%;
+      border: 1.5px solid #bfa180;
+      border-radius: 8px;
+      padding: 9px 11px;
+      background: #ffffff;
+      color: var(--heading-ink);
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 0.84rem;
+      direction: ltr;
+      text-align: left;
+      margin-bottom: 10px;
+    }
+
+    .modal-note {
+      font-size: 0.77rem;
+      background: #f1e6d8;
+      padding: 9px 11px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      line-height: 1.55;
+    }
+
+    .modal-note code {
+      direction: ltr;
+      display: inline-block;
+      background: rgba(90, 59, 34, 0.1);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+    }
+
+    .btn-primary {
+      border: none;
+      background: var(--wood-header);
+      color: #fff8ef;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: var(--wood-header-dark);
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--category-rule);
+      background: transparent;
+      color: var(--heading-ink);
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 0.82rem;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: #ebdecb;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--heading-ink);
+      color: #fff8ef;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 520px) {
+      .site-header {
+        padding: 14px 12px 16px;
+      }
+
+      .brand h1 {
+        font-size: 1.38rem;
+      }
+
+      .main-content {
+        padding: 16px 12px 40px;
+      }
+
+      .bookcase-frame {
+        padding: 18px 12px 10px;
+      }
+
+      .books-row {
+        justify-content: center;
+        gap: 14px 12px;
+      }
+    }
+    .add-form { display: flex; flex-direction: column; gap: 12px; }
+    .add-form .modal-label { display: flex; flex-direction: column; gap: 4px; }
+    .file-input { padding: 8px; background: #fff; }
+    .add-status { font-size: 0.85rem; color: #7a3b1a; min-height: 1.2em; }
+    .add-hint { font-size: 0.78rem; color: var(--muted-ink); }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <h1>📚 مكتبتنا</h1>
+          <span class="brand-count" id="bookCount">جارٍ التحميل...</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn-header" id="addBookBtn" title="رفع كتاب جديد للمكتبة">
+            <span aria-hidden="true">+</span>
+            <span>إضافة كتاب</span>
+          </button>
+          <button type="button" class="btn-header" id="refreshBtn" title="إعادة تحميل البيانات من Google Sheet">
+            <span aria-hidden="true">↻</span>
+            <span>تحديث</span>
+          </button>
+          <button type="button" class="btn-header" id="sheetConfigBtn" title="ربط رابط Google Sheet">
+            <span aria-hidden="true">⚙</span>
+            <span>ربط الشيت</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="ابحث عن كتاب أو مؤلف أو قسم..."
+          aria-label="ابحث عن كتاب أو مؤلف أو قسم"
+          autocomplete="off"
+        />
+        <button type="button" class="clear-search" id="clearSearchBtn" aria-label="مسح البحث">×</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="status-banner" id="statusBanner" role="status" aria-live="polite">
+      <span id="statusText"></span>
+      <button type="button" class="status-action" id="statusConfigBtn">ضبط رابط الشيت</button>
+    </div>
+
+    <nav class="category-pills" id="categoryPills" aria-label="الأقسام"></nav>
+
+    <section class="shelves-container" id="shelvesContainer" aria-label="أرفف الكتب"></section>
+  </main>
+
+  <div class="modal-backdrop" id="configModal" role="dialog" aria-modal="true" aria-labelledby="configModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="configModalTitle">ربط Google Sheet</h2>
+        <button type="button" class="modal-close" id="closeModalBtn" aria-label="إغلاق">×</button>
+      </div>
+      <p>
+        الصق رابط الشيت أو معرّفه (<code>SHEET_ID</code>) أو رابط <code>gviz</code> المباشر لتجربة التحميل الفوري في هذه الجلسة بدون سيرفر وبدون حفظ محلي.
+      </p>
+      <label class="modal-label" for="sheetUrlInput">رابط الشيت أو SHEET_ID</label>
+      <input
+        type="text"
+        id="sheetUrlInput"
+        class="modal-input"
+        placeholder="https://docs.google.com/spreadsheets/d/SHEET_ID/gviz/tq?tqx=out:csv&sheet=Sheet1"
+      />
+      <div class="modal-note">
+        الأعمدة المطلوبة في الصف الأول:
+        <code>title</code> <code>author</code> <code>category</code> <code>link</code> <code>cover</code>
+        (واختيارياً: <code>added_by</code> و <code>year</code>).<br />
+        اجعل مشاركة الشيت وفولدر Drive على <strong>Anyone with the link → Viewer</strong>.
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="applySheetBtn">تحميل الكتب</button>
+        <button type="button" class="btn-secondary" id="loadSampleBtn">عرض البيانات التجريبية</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="addModalTitle">إضافة كتاب للمكتبة</h2>
+        <button type="button" class="modal-close" id="closeAddModalBtn" aria-label="إغلاق">×</button>
+      </div>
+      <form id="addForm" class="add-form" autocomplete="off">
+        <label class="modal-label">اسم الكتاب *
+          <input name="title" class="modal-input" required />
+        </label>
+        <label class="modal-label">المؤلف
+          <input name="author" class="modal-input" />
+        </label>
+        <label class="modal-label">القسم (الرف)
+          <input name="category" class="modal-input" list="categoryList" placeholder="روايات، قانون، فلسفة..." />
+        </label>
+        <datalist id="categoryList"></datalist>
+        <label class="modal-label">سنة النشر
+          <input name="year" class="modal-input" inputmode="numeric" />
+        </label>
+        <label class="modal-label">اسمك
+          <input name="added_by" class="modal-input" />
+        </label>
+        <label class="modal-label">ملف الكتاب (PDF أو EPUB) *
+          <input name="file" type="file" class="modal-input file-input" accept=".pdf,.epub,.doc,.docx" required />
+          <span class="add-hint">الحد الأقصى 20 ميجا</span>
+        </label>
+        <label class="modal-label">كود الفريق *
+          <input name="teamCode" type="password" class="modal-input" required />
+        </label>
+        <div id="addStatus" class="add-status" role="status" aria-live="polite"></div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary" id="addSubmitBtn">رفع الكتاب</button>
+          <button type="button" class="btn-secondary" id="cancelAddBtn">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /**
+     * استبدل SHEET_ID بمعرّف ملف Google Sheet الخاص بمكتبتك
+     * (الجزء الموجود بين /d/ و /edit في رابط الشيت)
+     */
+    const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/1gm26yLQh4beWUQ8YpKTVpuDGwQZhHwpMTX7505eOegk/gviz/tq?tqx=out:csv&sheet=Sheet1';
+
+    /**
+     * بيانات تجريبية تُعرض تلقائياً عند تعذّر تحميل الشيت أو قبل ضبط SHEET_ID.
+     * يمكنك حذفها بعد ربط الشيت الفعلي.
+     */
+    const SAMPLE_BOOKS = [
+      {
+        title: 'مئة عام من العزلة',
+        author: 'غابرييل غارسيا ماركيز',
+        category: 'روايات',
+        link: 'https://drive.google.com/file/d/DEMO_BOOK_1/view',
+        cover: '',
+        added_by: 'أحمد',
+        year: '1967'
+      },
+      {
+        title: 'الأيام',
+        author: 'طه حسين',
+        category: 'روايات',
+        link: 'https://drive.google.com/file/d/DEMO_BOOK_2/view',
+        cover: '',
+        added_by: 'سارة',
+        year: '1929'
+      },
+      {
+        title: 'أولاد حارتنا',
+        author: 'نجيب محفوظ',
+        category: 'روايات',
+        link: 'https://drive.google.com/file/d/DEMO_BOOK_3/view',
+        cover: '',
+        added_by: 'محمود',
+        year: '1959'
+      },
+      {
+        title: 'موسم الهجرة إلى الشمال',
+        author: 'الطيب صالح',
+        category: 'روايات',
+        link: 'https://drive.google.com/file/d/DEMO_BOOK_4/view',
+        cover: '',
+        added_by: 'ندى',
+        year: '1966'
+      },
+      {
+        title: 'مقدمة ابن خلدون',
+        author: 'عبد الرحمن بن خلدون',
+        category: 'تاريخ وفكر',
+        link: 'https://drive.google.com/file/d/DEMO_BOOK_5/view',
+        cover: '',
+        added_by: 'كريم',
+        year: '1377'
+      },
+      {
+        title: 'شخصية مصر',
+        author: 'جمال حمدان',
+        category: 'تاريخ وفكر',
+        link: 'https://drive.google.com/file/d/DEMO_BOOK_6/view',
+        cover: '',
+        added_by: 'منى',
+        year: '1967'
+      },
+      {
+        title: 'طبائع الاستبداد',
+        author: 'عبد الرحمن الكواكبي',
+        category: 'تاريخ وفكر',
+        link: 'https://drive.google.com/file/d/DEMO_BOOK_7/view',
+        cover: '',
+        added_by: 'يوسف',
+        year: '1902'
+      },
+      {
+        title: 'الوسيط في شرح القانون المدني',
+        author: 'عبد الرزاق السنهوري',
+        category: 'قانون',
+        link: 'https://drive.google.com/file/d/DEMO_BOOK_8/view',
+        cover: '',
+        added_by: 'أحمد',
+        year: '1952'
+      },
+      {
+        title: 'روح القوانين',
+        author: 'مونتسكيو',
+        category: 'قانون',
+        link: 'https://drive.google.com/file/d/DEMO_BOOK_9/view',
+        cover: '',
+        added_by: 'ليلى',
+        year: '1748'
+      },
+      {
+        title: 'الجريمة والعقاب',
+        author: 'فيودور دوستويفسكي',
+        category: 'قانون',
+        link: 'https://drive.google.com/file/d/DEMO_BOOK_10/view',
+        cover: '',
+        added_by: 'عمر',
+        year: '1866'
+      }
+    ];
+
+    let activeSheetCsv = SHEET_CSV;
+    let allBooks = [];
+    let selectedCategory = 'الكل';
+    let usingDemoData = false;
+    let toastTimer = null;
+
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const sheetConfigBtn = document.getElementById('sheetConfigBtn');
+    const statusConfigBtn = document.getElementById('statusConfigBtn');
+    const statusBanner = document.getElementById('statusBanner');
+    const statusText = document.getElementById('statusText');
+    const bookCountEl = document.getElementById('bookCount');
+    const categoryPillsEl = document.getElementById('categoryPills');
+    const shelvesContainerEl = document.getElementById('shelvesContainer');
+    const configModal = document.getElementById('configModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const sheetUrlInput = document.getElementById('sheetUrlInput');
+    const applySheetBtn = document.getElementById('applySheetBtn');
+    const loadSampleBtn = document.getElementById('loadSampleBtn');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('visible');
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+      }
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('visible');
+      }, 2800);
+    }
+
+    /** توليد لون غلاف متناسق من اسم الكتاب باستخدام HSL */
+    function titleToHslColor(title) {
+      const text = String(title || 'كتاب').trim();
+      let hash = 0;
+      for (let i = 0; i < text.length; i += 1) {
+        hash = ((hash * 31) + text.charCodeAt(i)) % 360000;
+      }
+      const hue = Math.abs(hash) % 360;
+      return `hsl(${hue}, 45%, 38%)`;
+    }
+
+    /** استخراج FILE_ID من رابط Google Drive */
+    function extractDriveFileId(link) {
+      if (!link || typeof link !== 'string') return '';
+      const byPath = link.match(/\/d\/([^/]+)/);
+      if (byPath && byPath[1]) return byPath[1];
+      const byQuery = link.match(/[?&]id=([^&]+)/);
+      if (byQuery && byQuery[1]) return byQuery[1];
+      return '';
+    }
+
+    function getDirectDownloadUrl(link) {
+      const id = extractDriveFileId(link);
+      if (!id || id.startsWith('DEMO_BOOK_')) return '';
+      return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
+    }
+
+    function resolveCoverUrl(cover) {
+      const raw = String(cover || '').trim();
+      if (!raw) return '';
+      const driveId = extractDriveFileId(raw);
+      if (driveId && raw.includes('drive.google.com')) {
+        return `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveId)}&sz=w300`;
+      }
+      return /^https?:\/\//i.test(raw) ? raw : '';
+    }
+
+    function isSafeUrl(url) {
+      const trimmed = String(url || '').trim();
+      return /^https?:\/\//i.test(trimmed);
+    }
+
+    function buildCsvUrlFromInput(value) {
+      const trimmed = String(value || '').trim();
+      if (!trimmed) return SHEET_CSV;
+      if (trimmed.includes('tqx=out:csv') || trimmed.includes('output=csv')) {
+        return trimmed;
+      }
+      const idMatch = trimmed.match(/\/d\/([^/]+)/);
+      const sheetId = idMatch ? idMatch[1] : trimmed;
+      return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=Sheet1`;
+    }
+
+    /** محلل CSV احتياطي يتعامل مع الفواصل وعلامات التنصيص إذا تعذّر تحميل PapaParse */
+    function fallbackParseCsv(csvText) {
+      const rows = [];
+      let currentRow = [];
+      let currentCell = '';
+      let insideQuotes = false;
+
+      for (let i = 0; i < csvText.length; i += 1) {
+        const ch = csvText[i];
+        const next = csvText[i + 1];
+
+        if (ch === '"') {
+          if (insideQuotes && next === '"') {
+            currentCell += '"';
+            i += 1;
+          } else {
+            insideQuotes = !insideQuotes;
+          }
+        } else if (ch === ',' && !insideQuotes) {
+          currentRow.push(currentCell);
+          currentCell = '';
+        } else if ((ch === '\n' || ch === '\r') && !insideQuotes) {
+          if (ch === '\r' && next === '\n') {
+            i += 1;
+          }
+          currentRow.push(currentCell);
+          rows.push(currentRow);
+          currentRow = [];
+          currentCell = '';
+        } else {
+          currentCell += ch;
+        }
+      }
+
+      if (currentCell.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentCell);
+        rows.push(currentRow);
+      }
+
+      if (rows.length < 2) return [];
+      const headers = rows[0].map((h) => h.replace(/^\uFEFF/, '').trim().toLowerCase());
+      return rows.slice(1).map((cols) => {
+        const obj = {};
+        headers.forEach((key, idx) => {
+          obj[key] = (cols[idx] || '').trim();
+        });
+        return obj;
+      });
+    }
+
+    function parseCsvRows(csvText) {
+      if (window.Papa && typeof window.Papa.parse === 'function') {
+        const parsed = window.Papa.parse(csvText, {
+          header: true,
+          skipEmptyLines: true,
+          transformHeader: (header) => header.replace(/^\uFEFF/, '').trim().toLowerCase()
+        });
+        return Array.isArray(parsed.data) ? parsed.data : [];
+      }
+      return fallbackParseCsv(csvText);
+    }
+
+    function normalizeBooks(rawRows) {
+      return rawRows
+        .map((row) => ({
+          title: String(row.title || '').trim(),
+          author: String(row.author || '').trim(),
+          category: String(row.category || '').trim() || 'كتب عامة',
+          link: String(row.link || '').trim(),
+          cover: String(row.cover || '').trim(),
+          added_by: String(row.added_by || '').trim(),
+          year: String(row.year || '').trim()
+        }))
+        .filter((book) => book.title.length > 0);
+    }
+
+    function setBanner(type, message, showConfigButton) {
+      if (!message) {
+        statusBanner.className = 'status-banner';
+        statusText.textContent = '';
+        return;
+      }
+      statusBanner.className = `status-banner visible ${type ? `is-${type}` : ''}`;
+      statusText.textContent = message;
+      statusConfigBtn.style.display = showConfigButton ? 'inline-block' : 'none';
+    }
+
+    function getSortedCategories(books) {
+      const set = new Set(books.map((book) => book.category));
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'ar'));
+    }
+
+    function renderCategoryPills(categories) {
+      categoryPillsEl.innerHTML = '';
+      if (categories.length === 0) return;
+
+      const allCategories = ['الكل', ...categories];
+      allCategories.forEach((cat) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cat-pill${selectedCategory === cat ? ' active' : ''}`;
+        btn.textContent = cat;
+        btn.addEventListener('click', () => {
+          selectedCategory = cat;
+          render();
+        });
+        categoryPillsEl.appendChild(btn);
+      });
+    }
+
+    function createBookElement(book) {
+      const href = isSafeUrl(book.link) ? book.link : '';
+      const card = document.createElement('a');
+      card.className = 'book-card';
+      card.style.backgroundColor = titleToHslColor(book.title);
+      if (href) {
+        card.href = href;
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+      } else {
+        card.href = '#book';
+      }
+
+      const tooltipParts = [book.title];
+      if (book.author) tooltipParts.push(`المؤلف: ${book.author}`);
+      if (book.year) tooltipParts.push(`السنة: ${book.year}`);
+      if (book.added_by) tooltipParts.push(`أضافه: ${book.added_by}`);
+      card.title = tooltipParts.join(' — ');
+      card.setAttribute('aria-label', tooltipParts.join('، '));
+
+      const coverUrl = resolveCoverUrl(book.cover);
+      if (coverUrl) {
+        const img = document.createElement('img');
+        img.className = 'book-cover-img';
+        img.src = coverUrl;
+        img.alt = `غلاف ${book.title}`;
+        img.loading = 'lazy';
+        const scrim = document.createElement('span');
+        scrim.className = 'book-cover-scrim';
+        img.addEventListener('error', () => {
+          img.remove();
+          scrim.remove();
+        });
+        card.appendChild(img);
+        card.appendChild(scrim);
+      }
+
+      const textWrap = document.createElement('div');
+      textWrap.className = 'book-text';
+
+      const titleEl = document.createElement('span');
+      titleEl.className = 'book-title';
+      titleEl.textContent = book.title;
+      textWrap.appendChild(titleEl);
+
+      if (book.author) {
+        const authorEl = document.createElement('span');
+        authorEl.className = 'book-author';
+        authorEl.textContent = book.author;
+        textWrap.appendChild(authorEl);
+      }
+
+      if (book.year) {
+        const yearEl = document.createElement('span');
+        yearEl.className = 'book-meta-year';
+        yearEl.textContent = book.year;
+        textWrap.appendChild(yearEl);
+      }
+
+      card.appendChild(textWrap);
+
+      const downloadUrl = getDirectDownloadUrl(book.link);
+      if (downloadUrl) {
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'book-download-btn';
+        dlBtn.textContent = 'تحميل';
+        dlBtn.title = 'تحميل مباشر من Google Drive';
+        dlBtn.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+        });
+        card.appendChild(dlBtn);
+      }
+
+      card.addEventListener('click', (event) => {
+        const fileId = extractDriveFileId(book.link);
+        if (fileId.startsWith('DEMO_BOOK_')) {
+          event.preventDefault();
+          showToast(`"${book.title}" كتاب تجريبي — اربط رابط Google Sheet لفتح ملفات Drive الفعلية.`);
+          return;
+        }
+        if (!href) {
+          event.preventDefault();
+          showToast(`لا يوجد رابط مرفق للكتاب "${book.title}".`);
+        }
+      });
+
+      return card;
+    }
+
+    function render() {
+      const query = searchInput.value.trim().toLowerCase();
+      clearSearchBtn.classList.toggle('visible', query.length > 0);
+
+      const allCategories = getSortedCategories(allBooks);
+      if (selectedCategory !== 'الكل' && !allCategories.includes(selectedCategory)) {
+        selectedCategory = 'الكل';
+      }
+      renderCategoryPills(allCategories);
+
+      const filtered = allBooks.filter((book) => {
+        if (selectedCategory !== 'الكل' && book.category !== selectedCategory) {
+          return false;
+        }
+        if (!query) return true;
+        return (
+          book.title.toLowerCase().includes(query) ||
+          book.author.toLowerCase().includes(query) ||
+          book.category.toLowerCase().includes(query)
+        );
+      });
+
+      const suffix = usingDemoData ? ' (تجريبي)' : '';
+      bookCountEl.textContent = `${filtered.length} كتاب في ${getSortedCategories(filtered).length} قسم${suffix}`;
+
+      shelvesContainerEl.innerHTML = '';
+
+      if (allBooks.length === 0) {
+        const emptySheet = document.createElement('div');
+        emptySheet.className = 'state-box';
+        const heading = document.createElement('h2');
+        heading.textContent = 'الشيت فارغ حالياً';
+        const desc = document.createElement('p');
+        desc.textContent = 'أضف صفاً واحداً على الأقل في Google Sheet بالأعمدة: title و author و category و link ثم اضغط زر «تحديث».';
+        emptySheet.appendChild(heading);
+        emptySheet.appendChild(desc);
+        shelvesContainerEl.appendChild(emptySheet);
+        return;
+      }
+
+      if (filtered.length === 0) {
+        const noMatch = document.createElement('div');
+        noMatch.className = 'state-box';
+        const heading = document.createElement('h2');
+        heading.textContent = 'مفيش كتب مطابقة لبحثك';
+        const desc = document.createElement('p');
+        desc.textContent = 'جرّب كلمة مختلفة من اسم الكتاب أو المؤلف أو اسم القسم.';
+        noMatch.appendChild(heading);
+        noMatch.appendChild(desc);
+        shelvesContainerEl.appendChild(noMatch);
+        return;
+      }
+
+      const grouped = new Map();
+      filtered.forEach((book) => {
+        if (!grouped.has(book.category)) {
+          grouped.set(book.category, []);
+        }
+        grouped.get(book.category).push(book);
+      });
+
+      const sortedKeys = Array.from(grouped.keys()).sort((a, b) => a.localeCompare(b, 'ar'));
+
+      sortedKeys.forEach((category) => {
+        const books = grouped.get(category);
+
+        const section = document.createElement('section');
+        section.className = 'shelf-section';
+
+        const headingRow = document.createElement('div');
+        headingRow.className = 'category-heading';
+
+        const h2 = document.createElement('h2');
+        h2.textContent = category;
+
+        const countSpan = document.createElement('span');
+        countSpan.className = 'category-count';
+        countSpan.textContent = `${books.length}`;
+
+        const line = document.createElement('div');
+        line.className = 'category-line';
+
+        headingRow.appendChild(h2);
+        headingRow.appendChild(countSpan);
+        headingRow.appendChild(line);
+
+        const frame = document.createElement('div');
+        frame.className = 'bookcase-frame';
+
+        const row = document.createElement('div');
+        row.className = 'books-row';
+
+        books.forEach((book) => {
+          row.appendChild(createBookElement(book));
+        });
+
+        frame.appendChild(row);
+
+        const shelf = document.createElement('div');
+        shelf.className = 'wooden-shelf';
+
+        section.appendChild(headingRow);
+        section.appendChild(frame);
+        section.appendChild(shelf);
+        shelvesContainerEl.appendChild(section);
+      });
+    }
+
+    async function init() {
+      refreshBtn.disabled = true;
+      bookCountEl.textContent = 'جارٍ التحميل...';
+
+      if (activeSheetCsv.includes('SHEET_ID')) {
+        usingDemoData = true;
+        allBooks = SAMPLE_BOOKS.slice();
+        setBanner(
+          '',
+          'يتم الآن عرض بيانات تجريبية لأن رابط Google Sheet ما زال يحتوي على SHEET_ID. اضبط الرابط لقراءة كتبك مباشرة.',
+          true
+        );
+        render();
+        refreshBtn.disabled = false;
+        return;
+      }
+
+      try {
+        const separator = activeSheetCsv.includes('?') ? '&' : '?';
+        const requestUrl = `${activeSheetCsv}${separator}_t=${Date.now()}`;
+        const response = await fetch(requestUrl, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const csvText = await response.text();
+        const rows = parseCsvRows(csvText);
+        const books = normalizeBooks(rows);
+
+        usingDemoData = false;
+        allBooks = books;
+        if (books.length === 0) {
+          setBanner('', 'تم الاتصال بالشيت بنجاح، لكن لا توجد صفوف كتب مضافة بعد.', true);
+        } else {
+          setBanner('live', `تم تحميل ${books.length} كتاب مباشرة من Google Sheet.`, true);
+        }
+      } catch (error) {
+        usingDemoData = true;
+        allBooks = SAMPLE_BOOKS.slice();
+        setBanner(
+          'error',
+          'تعذّر تحميل ملف CSV من Google Sheet (تأكد من أن المشاركة مضبوطة على Anyone with the link → Viewer وأن الرابط صحيح). تم عرض بيانات تجريبية مؤقتاً.',
+          true
+        );
+      } finally {
+        render();
+        refreshBtn.disabled = false;
+      }
+    }
+
+    function openConfigModal() {
+      sheetUrlInput.value = activeSheetCsv.includes('SHEET_ID') ? '' : activeSheetCsv;
+      configModal.classList.add('open');
+      sheetUrlInput.focus();
+    }
+
+    function closeConfigModal() {
+      configModal.classList.remove('open');
+    }
+
+    searchInput.addEventListener('input', render);
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      searchInput.focus();
+      render();
+    });
+
+    refreshBtn.addEventListener('click', () => {
+      init();
+    });
+
+    sheetConfigBtn.addEventListener('click', openConfigModal);
+    statusConfigBtn.addEventListener('click', openConfigModal);
+    closeModalBtn.addEventListener('click', closeConfigModal);
+
+    configModal.addEventListener('click', (event) => {
+      if (event.target === configModal) {
+        closeConfigModal();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && configModal.classList.contains('open')) {
+        closeConfigModal();
+      }
+    });
+
+    applySheetBtn.addEventListener('click', () => {
+      activeSheetCsv = buildCsvUrlFromInput(sheetUrlInput.value);
+      closeConfigModal();
+      init();
+    });
+
+    loadSampleBtn.addEventListener('click', () => {
+      activeSheetCsv = SHEET_CSV;
+      closeConfigModal();
+      init();
+    });
+
+    /* ===== إضافة كتاب (Apps Script) ===== */
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzyUcrfzdlhDU45MGG85GR598UokRUW1hYJ3aRLO76M0-99ozZmn5LlbIN_I5UI_t91/exec';
+    const MAX_FILE_MB = 20;
+
+    const addBookBtn = document.getElementById('addBookBtn');
+    const addModal = document.getElementById('addModal');
+    const addForm = document.getElementById('addForm');
+    const addStatus = document.getElementById('addStatus');
+    const addSubmitBtn = document.getElementById('addSubmitBtn');
+    const categoryList = document.getElementById('categoryList');
+
+    function openAddModal() {
+      if (APPS_SCRIPT_URL.includes('PASTE_')) {
+        showToast('لازم تضيف رابط Apps Script الأول في الكود (شوف التعليمات).');
+        return;
+      }
+      categoryList.innerHTML = '';
+      getSortedCategories(allBooks).forEach((cat) => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        categoryList.appendChild(opt);
+      });
+      addStatus.textContent = '';
+      addModal.classList.add('open');
+      addForm.elements.title.focus();
+    }
+
+    function closeAddModal() {
+      addModal.classList.remove('open');
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = () => reject(new Error('تعذّر قراءة الملف'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    addForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const f = addForm.elements;
+      const file = f.file.files[0];
+
+      if (!f.title.value.trim()) {
+        addStatus.textContent = 'اكتب اسم الكتاب.';
+        return;
+      }
+      if (!file) {
+        addStatus.textContent = 'اختار ملف الكتاب.';
+        return;
+      }
+      if (file.size > MAX_FILE_MB * 1024 * 1024) {
+        addStatus.textContent = `الملف أكبر من ${MAX_FILE_MB} ميجا. صغّر حجمه وحاول تاني.`;
+        return;
+      }
+
+      addSubmitBtn.disabled = true;
+      addStatus.textContent = 'جارٍ رفع الكتاب... ممكن ياخد دقيقة حسب حجم الملف.';
+
+      try {
+        const fileData = await readFileAsBase64(file);
+        const payload = {
+          code: f.teamCode.value.trim(),
+          title: f.title.value.trim(),
+          author: f.author.value.trim(),
+          category: f.category.value.trim() || 'أخرى',
+          year: f.year.value.trim(),
+          added_by: f.added_by.value.trim(),
+          fileName: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          fileData
+        };
+
+        // text/plain يتجنب مشاكل CORS مع Apps Script
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'فشل الرفع');
+
+        const addedTitle = payload.title;
+        addForm.reset();
+        closeAddModal();
+        showToast(`تمت إضافة "${addedTitle}" ✅`);
+        // Google Sheet ممكن يتأخر لحظات في الظهور
+        setTimeout(init, 4000);
+      } catch (err) {
+        addStatus.textContent = 'حصلت مشكلة: ' + err.message + ' — تأكد من كود الفريق واتصال الإنترنت.';
+      } finally {
+        addSubmitBtn.disabled = false;
+      }
+    });
+
+    addBookBtn.addEventListener('click', openAddModal);
+    document.getElementById('closeAddModalBtn').addEventListener('click', closeAddModal);
+    document.getElementById('cancelAddBtn').addEventListener('click', closeAddModal);
+    addModal.addEventListener('click', (event) => {
+      if (event.target === addModal) closeAddModal();
+    });
+
+    init();
+  </script>
+</body>
+</html>
