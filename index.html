@@ -724,6 +724,26 @@
     .file-input { padding: 8px; background: #fff; }
     .add-status { font-size: 0.85rem; color: #7a3b1a; min-height: 1.2em; }
     .add-hint { font-size: 0.78rem; color: var(--muted-ink); }
+    /* ===== تصغير نافذة إضافة كتاب على الموبايل ===== */
+    #addModal .modal-panel {
+      width: calc(100% - 24px) !important;
+      max-width: 420px !important;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 14px !important;
+      box-sizing: border-box;
+    }
+    #addModal .modal-header { margin-bottom: 8px; }
+    #addModal .modal-header h2 { font-size: 1.05rem; margin: 0; }
+    #addModal .add-form { gap: 8px; }
+    #addModal .modal-label { font-size: 0.85rem; }
+    #addModal .modal-input { padding: 7px 10px; font-size: 14px; }
+    #addModal .file-input { font-size: 12px; }
+    #addModal .modal-actions { gap: 8px; }
+    #addModal .modal-actions button { flex: 1; padding: 8px; font-size: 14px; }
+    @media (min-width: 521px) {
+      #addModal .modal-panel { padding: 18px !important; }
+    }
   </style>
 </head>
 <body>
