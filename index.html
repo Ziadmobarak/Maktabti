@@ -743,10 +743,6 @@
             <span aria-hidden="true">↻</span>
             <span>تحديث</span>
           </button>
-          <button type="button" class="btn-header" id="sheetConfigBtn" title="ربط رابط Google Sheet">
-            <span aria-hidden="true">⚙</span>
-            <span>ربط الشيت</span>
-          </button>
         </div>
       </div>
 
@@ -773,7 +769,6 @@
   <main class="main-content">
     <div class="status-banner" id="statusBanner" role="status" aria-live="polite">
       <span id="statusText"></span>
-      <button type="button" class="status-action" id="statusConfigBtn">ضبط رابط الشيت</button>
     </div>
 
     <nav class="category-pills" id="categoryPills" aria-label="الأقسام"></nav>
@@ -805,7 +800,6 @@
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-primary" id="applySheetBtn">تحميل الكتب</button>
-        <button type="button" class="btn-secondary" id="loadSampleBtn">عرض البيانات التجريبية</button>
       </div>
     </div>
   </div>
@@ -858,114 +852,14 @@
      */
     const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/1gm26yLQh4beWUQ8YpKTVpuDGwQZhHwpMTX7505eOegk/gviz/tq?tqx=out:csv&sheet=Sheet1';
 
-    /**
-     * بيانات تجريبية تُعرض تلقائياً عند تعذّر تحميل الشيت أو قبل ضبط SHEET_ID.
-     * يمكنك حذفها بعد ربط الشيت الفعلي.
-     */
-    const SAMPLE_BOOKS = [
-      {
-        title: 'مئة عام من العزلة',
-        author: 'غابرييل غارسيا ماركيز',
-        category: 'روايات',
-        link: 'https://drive.google.com/file/d/DEMO_BOOK_1/view',
-        cover: '',
-        added_by: 'أحمد',
-        year: '1967'
-      },
-      {
-        title: 'الأيام',
-        author: 'طه حسين',
-        category: 'روايات',
-        link: 'https://drive.google.com/file/d/DEMO_BOOK_2/view',
-        cover: '',
-        added_by: 'سارة',
-        year: '1929'
-      },
-      {
-        title: 'أولاد حارتنا',
-        author: 'نجيب محفوظ',
-        category: 'روايات',
-        link: 'https://drive.google.com/file/d/DEMO_BOOK_3/view',
-        cover: '',
-        added_by: 'محمود',
-        year: '1959'
-      },
-      {
-        title: 'موسم الهجرة إلى الشمال',
-        author: 'الطيب صالح',
-        category: 'روايات',
-        link: 'https://drive.google.com/file/d/DEMO_BOOK_4/view',
-        cover: '',
-        added_by: 'ندى',
-        year: '1966'
-      },
-      {
-        title: 'مقدمة ابن خلدون',
-        author: 'عبد الرحمن بن خلدون',
-        category: 'تاريخ وفكر',
-        link: 'https://drive.google.com/file/d/DEMO_BOOK_5/view',
-        cover: '',
-        added_by: 'كريم',
-        year: '1377'
-      },
-      {
-        title: 'شخصية مصر',
-        author: 'جمال حمدان',
-        category: 'تاريخ وفكر',
-        link: 'https://drive.google.com/file/d/DEMO_BOOK_6/view',
-        cover: '',
-        added_by: 'منى',
-        year: '1967'
-      },
-      {
-        title: 'طبائع الاستبداد',
-        author: 'عبد الرحمن الكواكبي',
-        category: 'تاريخ وفكر',
-        link: 'https://drive.google.com/file/d/DEMO_BOOK_7/view',
-        cover: '',
-        added_by: 'يوسف',
-        year: '1902'
-      },
-      {
-        title: 'الوسيط في شرح القانون المدني',
-        author: 'عبد الرزاق السنهوري',
-        category: 'قانون',
-        link: 'https://drive.google.com/file/d/DEMO_BOOK_8/view',
-        cover: '',
-        added_by: 'أحمد',
-        year: '1952'
-      },
-      {
-        title: 'روح القوانين',
-        author: 'مونتسكيو',
-        category: 'قانون',
-        link: 'https://drive.google.com/file/d/DEMO_BOOK_9/view',
-        cover: '',
-        added_by: 'ليلى',
-        year: '1748'
-      },
-      {
-        title: 'الجريمة والعقاب',
-        author: 'فيودور دوستويفسكي',
-        category: 'قانون',
-        link: 'https://drive.google.com/file/d/DEMO_BOOK_10/view',
-        cover: '',
-        added_by: 'عمر',
-        year: '1866'
-      }
-    ];
-
     let activeSheetCsv = SHEET_CSV;
     let allBooks = [];
     let selectedCategory = 'الكل';
-    let usingDemoData = false;
     let toastTimer = null;
 
     const searchInput = document.getElementById('searchInput');
     const clearSearchBtn = document.getElementById('clearSearchBtn');
     const refreshBtn = document.getElementById('refreshBtn');
-    const sheetConfigBtn = document.getElementById('sheetConfigBtn');
-    const statusConfigBtn = document.getElementById('statusConfigBtn');
     const statusBanner = document.getElementById('statusBanner');
     const statusText = document.getElementById('statusText');
     const bookCountEl = document.getElementById('bookCount');
@@ -975,7 +869,6 @@
     const closeModalBtn = document.getElementById('closeModalBtn');
     const sheetUrlInput = document.getElementById('sheetUrlInput');
     const applySheetBtn = document.getElementById('applySheetBtn');
-    const loadSampleBtn = document.getElementById('loadSampleBtn');
     const toastEl = document.getElementById('toast');
 
     function showToast(message) {
@@ -1012,7 +905,7 @@
 
     function getDirectDownloadUrl(link) {
       const id = extractDriveFileId(link);
-      if (!id || id.startsWith('DEMO_BOOK_')) return '';
+      if (!id) return '';
       return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
     }
 
@@ -1126,7 +1019,6 @@
       }
       statusBanner.className = `status-banner visible ${type ? `is-${type}` : ''}`;
       statusText.textContent = message;
-      statusConfigBtn.style.display = showConfigButton ? 'inline-block' : 'none';
     }
 
     function getSortedCategories(books) {
@@ -1229,12 +1121,6 @@
       }
 
       card.addEventListener('click', (event) => {
-        const fileId = extractDriveFileId(book.link);
-        if (fileId.startsWith('DEMO_BOOK_')) {
-          event.preventDefault();
-          showToast(`"${book.title}" كتاب تجريبي — اربط رابط Google Sheet لفتح ملفات Drive الفعلية.`);
-          return;
-        }
         if (!href) {
           event.preventDefault();
           showToast(`لا يوجد رابط مرفق للكتاب "${book.title}".`);
@@ -1266,7 +1152,7 @@
         );
       });
 
-      const suffix = usingDemoData ? ' (تجريبي)' : '';
+      const suffix = '';
       bookCountEl.textContent = `${filtered.length} كتاب في ${getSortedCategories(filtered).length} قسم${suffix}`;
 
       shelvesContainerEl.innerHTML = '';
@@ -1356,19 +1242,6 @@
       refreshBtn.disabled = true;
       bookCountEl.textContent = 'جارٍ التحميل...';
 
-      if (activeSheetCsv.includes('SHEET_ID')) {
-        usingDemoData = true;
-        allBooks = SAMPLE_BOOKS.slice();
-        setBanner(
-          '',
-          'يتم الآن عرض بيانات تجريبية لأن رابط Google Sheet ما زال يحتوي على SHEET_ID. اضبط الرابط لقراءة كتبك مباشرة.',
-          true
-        );
-        render();
-        refreshBtn.disabled = false;
-        return;
-      }
-
       try {
         const separator = activeSheetCsv.includes('?') ? '&' : '?';
         const requestUrl = `${activeSheetCsv}${separator}_t=${Date.now()}`;
@@ -1380,7 +1253,6 @@
         const rows = parseCsvRows(csvText);
         const books = normalizeBooks(rows);
 
-        usingDemoData = false;
         allBooks = books;
         if (books.length === 0) {
           setBanner('', 'تم الاتصال بالشيت بنجاح، لكن لا توجد صفوف كتب مضافة بعد.', true);
@@ -1388,11 +1260,10 @@
           setBanner('live', `تم تحميل ${books.length} كتاب مباشرة من Google Sheet.`, true);
         }
       } catch (error) {
-        usingDemoData = true;
-        allBooks = SAMPLE_BOOKS.slice();
+        allBooks = [];
         setBanner(
           'error',
-          'تعذّر تحميل ملف CSV من Google Sheet (تأكد من أن المشاركة مضبوطة على Anyone with the link → Viewer وأن الرابط صحيح). تم عرض بيانات تجريبية مؤقتاً.',
+          'تعذّر تحميل ملف CSV من Google Sheet (تأكد من أن المشاركة مضبوطة على Anyone with the link → Viewer وأن الرابط صحيح).',
           true
         );
       } finally {
@@ -1402,7 +1273,7 @@
     }
 
     function openConfigModal() {
-      sheetUrlInput.value = activeSheetCsv.includes('SHEET_ID') ? '' : activeSheetCsv;
+      sheetUrlInput.value = activeSheetCsv;
       configModal.classList.add('open');
       sheetUrlInput.focus();
     }
@@ -1423,8 +1294,6 @@
       init();
     });
 
-    sheetConfigBtn.addEventListener('click', openConfigModal);
-    statusConfigBtn.addEventListener('click', openConfigModal);
     closeModalBtn.addEventListener('click', closeConfigModal);
 
     configModal.addEventListener('click', (event) => {
@@ -1445,14 +1314,9 @@
       init();
     });
 
-    loadSampleBtn.addEventListener('click', () => {
-      activeSheetCsv = SHEET_CSV;
-      closeConfigModal();
-      init();
-    });
 
     /* ===== إضافة كتاب (Apps Script) ===== */
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzyUcrfzdlhDU45MGG85GR598UokRUW1hYJ3aRLO76M0-99ozZmn5LlbIN_I5UI_t91/exec';
+    const APPS_SCRIPT_URL = 'PASTE_APPS_SCRIPT_URL_HERE';
     const MAX_FILE_MB = 20;
 
     const addBookBtn = document.getElementById('addBookBtn');
