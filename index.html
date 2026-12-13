@@ -1388,7 +1388,7 @@
 
 
     /* ===== إضافة كتاب (Apps Script) ===== */
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzyUcrfzdlhDU45MGG85GR598UokRUW1hYJ3aRLO76M0-99ozZmn5LlbIN_I5UI_t91/exec';
+    const APPS_SCRIPT_URL = 'PASTE_APPS_SCRIPT_URL_HERE';
     const MAX_FILE_MB = 20;
 
     const addBookBtn = document.getElementById('addBookBtn');
@@ -1596,7 +1596,15 @@
         readerStatus.textContent = '';
         updatePageInfo();
       } catch (err) {
-        readerStatus.textContent = 'تعذّر فتح الكتاب: ' + err.message + '. جرّب زرار "تحميل".';
+        readerStatus.textContent = 'تعذّر فتح الكتاب داخل الموقع: ' + err.message + '. ';
+        const fallback = document.createElement('a');
+        fallback.href = `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+        fallback.target = '_blank';
+        fallback.rel = 'noopener noreferrer';
+        fallback.textContent = 'افتح الكتاب في تبويب جديد';
+        fallback.style.color = '#5a3b22';
+        fallback.style.fontWeight = 'bold';
+        readerStatus.appendChild(fallback);
       }
     }
 
