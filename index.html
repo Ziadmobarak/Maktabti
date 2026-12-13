@@ -744,7 +744,39 @@
     @media (min-width: 521px) {
       #addModal .modal-panel { padding: 18px !important; }
     }
+    /* ===== القارئ ===== */
+    #readerModal .reader-panel {
+      width: min(96vw, 920px);
+      height: 92vh;
+      background: #f4ede4;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    .reader-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      color: #3b2a1a; font-weight: bold; font-size: 0.95rem;
+    }
+    .reader-bar .reader-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .reader-bar .reader-actions { display: flex; gap: 6px; align-items: center; }
+    .reader-bar a.reader-dl {
+      background: #5a3b22; color: #fff; text-decoration: none;
+      padding: 6px 12px; border-radius: 16px; font-size: 13px;
+    }
+    .reader-status { text-align: center; color: #6c3b1f; font-size: 0.9rem; min-height: 1.2em; padding: 6px; }
+    #flipbook { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+    .reader-nav { display: flex; justify-content: center; align-items: center; gap: 12px; padding-top: 6px; }
+    .reader-nav button {
+      background: #5a3b22; color: #fff; border: none; border-radius: 16px;
+      padding: 6px 16px; font-size: 14px; cursor: pointer;
+    }
+    .reader-nav span { color: #3b2a1a; font-size: 13px; min-width: 70px; text-align: center; }
+    .book-card { cursor: pointer; }
   </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -863,6 +895,25 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="readerModal" role="dialog" aria-modal="true" aria-label="قراءة الكتاب">
+    <div class="reader-panel">
+      <div class="reader-bar">
+        <span class="reader-title" id="readerTitle"></span>
+        <div class="reader-actions">
+          <a class="reader-dl" id="readerDownload" target="_blank" rel="noopener noreferrer">تحميل</a>
+          <button type="button" class="modal-close" id="closeReaderBtn" aria-label="إغلاق">×</button>
+        </div>
+      </div>
+      <div class="reader-status" id="readerStatus"></div>
+      <div id="flipbook"></div>
+      <div class="reader-nav">
+        <button type="button" id="nextPageBtn">التالي ‹</button>
+        <span id="pageInfo"></span>
+        <button type="button" id="prevPageBtn">› السابق</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -926,7 +977,7 @@
     function getDirectDownloadUrl(link) {
       const id = extractDriveFileId(link);
       if (!id) return '';
-      return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
+      return `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download`;
     }
 
     function resolveCoverUrl(cover) {
@@ -1081,6 +1132,7 @@
       if (book.author) tooltipParts.push(`المؤلف: ${book.author}`);
       if (book.year) tooltipParts.push(`السنة: ${book.year}`);
       if (book.added_by) tooltipParts.push(`أضافه: ${book.added_by}`);
+      card.dataset.link = href;
       card.title = tooltipParts.join(' — ');
       card.setAttribute('aria-label', tooltipParts.join('، '));
 
@@ -1336,7 +1388,7 @@
 
 
     /* ===== إضافة كتاب (Apps Script) ===== */
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzyUcrfzdlhDU45MGG85GR598UokRUW1hYJ3aRLO76M0-99ozZmn5LlbIN_I5UI_t91/exec';
+    const APPS_SCRIPT_URL = 'PASTE_APPS_SCRIPT_URL_HERE';
     const MAX_FILE_MB = 20;
 
     const addBookBtn = document.getElementById('addBookBtn');
@@ -1437,6 +1489,130 @@
     document.getElementById('cancelAddBtn').addEventListener('click', closeAddModal);
     addModal.addEventListener('click', (event) => {
       if (event.target === addModal) closeAddModal();
+    });
+
+    /* ===== القارئ (PDF.js + page-flip) ===== */
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const readerModal = document.getElementById('readerModal');
+    const readerTitle = document.getElementById('readerTitle');
+    const readerDownload = document.getElementById('readerDownload');
+    const readerStatus = document.getElementById('readerStatus');
+    const flipbookEl = document.getElementById('flipbook');
+    const pageInfo = document.getElementById('pageInfo');
+    let activeFlip = null;
+
+    function getDriveId(link) {
+      const m = String(link).match(/\/d\/([^\/?#]+)/) || String(link).match(/[?&]id=([^&]+)/);
+      return m ? m[1] : '';
+    }
+
+    function base64ToBytes(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function updatePageInfo() {
+      if (!activeFlip) return;
+      pageInfo.textContent = `${activeFlip.getCurrentPageIndex() + 1} / ${activeFlip.getPageCount()}`;
+    }
+
+    function destroyFlip() {
+      if (activeFlip) {
+        try { activeFlip.destroy(); } catch (e) { /* ignore */ }
+        activeFlip = null;
+      }
+      flipbookEl.innerHTML = '';
+    }
+
+    function closeReader() {
+      readerModal.classList.remove('open');
+      destroyFlip();
+    }
+
+    async function openReader(book) {
+      const id = getDriveId(book.link);
+      if (!id) {
+        showToast('رابط الملف ده مش صالح للقراءة.');
+        return;
+      }
+      if (APPS_SCRIPT_URL.includes('PASTE_')) {
+        showToast('القراءة محتاجة رابط Apps Script (شوف التعليمات).');
+        return;
+      }
+
+      readerTitle.textContent = book.title;
+      readerDownload.removeAttribute('href');
+      readerDownload.style.opacity = '0.5';
+      readerStatus.textContent = 'جارٍ تحميل الكتاب...';
+      pageInfo.textContent = '';
+      destroyFlip();
+      readerModal.classList.add('open');
+
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=file&id=${encodeURIComponent(id)}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'فشل تحميل الملف');
+
+        const pdfBytes = base64ToBytes(data.data);
+        // نسخة PDF سليمة للتحميل (بنوع application/pdf بغض النظر عن إعدادات Drive)
+        readerDownload.href = URL.createObjectURL(new Blob([pdfBytes], { type: 'application/pdf' }));
+        readerDownload.download = `${book.title.replace(/[\\/:*?"<>|]/g, '').trim() || 'kitab'}.pdf`;
+        readerDownload.style.opacity = '1';
+
+        const pdf = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
+        const images = [];
+        for (let i = 1; i <= pdf.numPages; i++) {
+          readerStatus.textContent = `جارٍ تجهيز الصفحة ${i} من ${pdf.numPages}...`;
+          const page = await pdf.getPage(i);
+          const base = page.getViewport({ scale: 1 });
+          const viewport = page.getViewport({ scale: 900 / base.width });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+          images.push(canvas.toDataURL('image/jpeg', 0.85));
+        }
+
+        activeFlip = new St.PageFlip(flipbookEl, {
+          width: 450,
+          height: 640,
+          size: 'stretch',
+          minWidth: 260,
+          maxWidth: 900,
+          minHeight: 360,
+          maxHeight: 1200,
+          showCover: true,
+          mobileScrollSupport: false
+        });
+        activeFlip.on('init', updatePageInfo);
+        activeFlip.on('flip', updatePageInfo);
+        activeFlip.loadFromImages(images);
+        readerStatus.textContent = '';
+        updatePageInfo();
+      } catch (err) {
+        readerStatus.textContent = 'تعذّر فتح الكتاب: ' + err.message + '. جرّب زرار "تحميل".';
+      }
+    }
+
+    document.addEventListener('click', (event) => {
+      const card = event.target.closest('.book-card');
+      if (!card || !card.dataset.link) return;
+      event.preventDefault();
+      const book = allBooks.find((b) => b.link === card.dataset.link);
+      if (book) openReader(book);
+    });
+
+    document.getElementById('closeReaderBtn').addEventListener('click', closeReader);
+    document.getElementById('nextPageBtn').addEventListener('click', () => activeFlip && activeFlip.flipNext());
+    document.getElementById('prevPageBtn').addEventListener('click', () => activeFlip && activeFlip.flipPrev());
+    readerModal.addEventListener('click', (event) => {
+      if (event.target === readerModal) closeReader();
     });
 
     init();
