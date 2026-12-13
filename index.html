@@ -1388,7 +1388,7 @@
 
 
     /* ===== إضافة كتاب (Apps Script) ===== */
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzyUcrfzdlhDU45MGG85GR598UokRUW1hYJ3aRLO76M0-99ozZmn5LlbIN_I5UI_t91/exec';
+    const APPS_SCRIPT_URL = 'PASTE_APPS_SCRIPT_URL_HERE';
     const MAX_FILE_MB = 20;
 
     const addBookBtn = document.getElementById('addBookBtn');
@@ -1607,14 +1607,6 @@
         readerStatus.appendChild(fallback);
       }
     }
-
-    document.addEventListener('click', (event) => {
-      const card = event.target.closest('.book-card');
-      if (!card || !card.dataset.link) return;
-      event.preventDefault();
-      const book = allBooks.find((b) => b.link === card.dataset.link);
-      if (book) openReader(book);
-    });
 
     document.getElementById('closeReaderBtn').addEventListener('click', closeReader);
     document.getElementById('nextPageBtn').addEventListener('click', () => activeFlip && activeFlip.flipNext());
