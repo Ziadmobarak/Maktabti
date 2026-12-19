@@ -345,11 +345,16 @@
 
     .books-row {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: flex-end;
       gap: 18px 16px;
       min-height: 173px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 6px;
     }
+    .books-row > * { flex-shrink: 0; }
 
     /* الرف الخشبي بتدرج بني وظل */
     .wooden-shelf {
@@ -715,7 +720,7 @@
       }
 
       .books-row {
-        justify-content: center;
+        justify-content: flex-start;
         gap: 14px 12px;
       }
     }
@@ -881,7 +886,7 @@
         </label>
         <label class="modal-label">ملف الكتاب (PDF أو EPUB) *
           <input name="file" type="file" class="modal-input file-input" accept=".pdf,.epub,.doc,.docx" required />
-          <span class="add-hint">الحد الأقصى 20 ميجا</span>
+          <span class="add-hint">الحد الأقصى 40 ميجا</span>
         </label>
         <label class="modal-label">كود الفريق *
           <input name="teamCode" type="password" class="modal-input" required />
@@ -1389,7 +1394,7 @@
 
     /* ===== إضافة كتاب (Apps Script) ===== */
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzyUcrfzdlhDU45MGG85GR598UokRUW1hYJ3aRLO76M0-99ozZmn5LlbIN_I5UI_t91/exec';
-    const MAX_FILE_MB = 20;
+    const MAX_FILE_MB = 40;
 
     const addBookBtn = document.getElementById('addBookBtn');
     const addModal = document.getElementById('addModal');
